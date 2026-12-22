@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Portius
+GenericName=SSH client
+Comment=SSH, SFTP and port forwarding, encrypted on your own computer
+Exec=portius
+Icon=portius
+Terminal=false
+Categories=Network;RemoteAccess;TerminalEmulator;
+Keywords=ssh;sftp;telnet;serial;terminal;
+StartupWMClass=portius

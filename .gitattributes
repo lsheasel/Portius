@@ -1,0 +1,4 @@
+* text=auto
+*.sh text eol=lf
+packaging/portius.desktop text eol=lf
+*.ttf binary

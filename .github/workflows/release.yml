@@ -1,0 +1,109 @@
+# Builds Portius for Windows, Linux and macOS.
+#
+# A tag like v0.2.0 publishes a release with all files. Started by hand
+# (Actions > Release > Run workflow) it only builds; the files are then at the
+# bottom of the run.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Tag, Cargo.toml and CHANGELOG.md have the same version
+        if: github.ref_type == 'tag'
+        run: python3 -I tools/release-notes.py "$GITHUB_REF_NAME"
+
+  checks:
+    needs: version
+    uses: ./.github/workflows/ci.yml
+
+  build:
+    needs: version
+    name: build ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: windows
+            os: windows-latest
+            run: powershell -NoProfile -ExecutionPolicy Bypass -File tools/build-setup.ps1
+          # The oldest Ubuntu there is, so the program also runs on older systems
+          - name: linux
+            os: ubuntu-22.04
+            run: sh tools/build-linux.sh
+          - name: macos
+            os: macos-latest
+            run: sh tools/build-mac.sh
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Rust stable
+        run: rustup toolchain install 1.97.1 --profile minimal --no-self-update && rustup default 1.97.1
+      - name: Build
+        run: ${{ matrix.run }}
+      - name: The package installs and starts
+        if: matrix.name == 'linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb libgl1-mesa-dri ./dist/*.deb
+          # Still running after ten seconds: timeout reports 124
+          code=0
+          xvfb-run -a timeout 10 portius || code=$?
+          test "$code" = 124
+      - name: The app starts
+        if: matrix.name == 'macos'
+        # The build machines have no real graphics card, so this only informs
+        continue-on-error: true
+        run: |
+          hdiutil attach -nobrowse -mountpoint /tmp/portius dist/*.dmg
+          /tmp/portius/Portius.app/Contents/MacOS/portius & pid=$!
+          sleep 10
+          kill "$pid"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: portius-${{ matrix.name }}
+          path: dist/*
+          if-no-files-found: error
+
+  release:
+    if: github.ref_type == 'tag'
+    needs: [checks, build]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: files
+          merge-multiple: true
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          python3 -I tools/release-notes.py "$GITHUB_REF_NAME" > notes.md
+          cd files
+          # GitHub does not keep spaces in file names
+          for f in *" "*; do mv "$f" "$(echo "$f" | tr ' ' '-')"; done
+          sha256sum * > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+          # A version like 0.3.0-beta is not offered as the latest one
+          case "$GITHUB_REF_NAME" in *-*) pre=--prerelease ;; *) pre= ;; esac
+          gh release create "$GITHUB_REF_NAME" --verify-tag $pre \
+            --title "Portius ${GITHUB_REF_NAME#v}" --notes-file ../notes.md *

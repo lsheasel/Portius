@@ -1,0 +1,33 @@
+[package]
+name = "portius-setup"
+description = "Setup, uninstaller and updater for Portius"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+build = "build.rs"
+
+# Three programs with shared UI and logic (lib.rs)
+[[bin]]
+name = "setup"
+path = "src/bin/setup.rs"
+
+[[bin]]
+name = "uninstall"
+path = "src/bin/uninstall.rs"
+
+[[bin]]
+name = "updater"
+path = "src/bin/updater.rs"
+
+[dependencies]
+portius-core.workspace = true
+eframe.workspace = true
+windows-sys.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+
+[features]
+# Screenshots of every screen without clicks (PORTIUS_SETUP_AUTOPILOT=<folder>)
+dev-tools = []

@@ -1,0 +1,19 @@
+# Start:  docker compose -f test/ssh-server/compose.yaml up -d --build
+# "ssh" is reachable from this computer at 127.0.0.1:2222.
+# "inner" is only reachable inside the Docker network (the target behind the jump host).
+services:
+  ssh:
+    build: .
+    image: portius-test-ssh:local
+    container_name: portius-test-ssh
+    env_file: .env
+    ports:
+      - "127.0.0.1:2222:22"   # only reachable from this computer
+    restart: "no"
+  inner:
+    image: portius-test-ssh:local
+    container_name: portius-test-ssh-inner
+    hostname: inner
+    env_file: .env
+    depends_on: [ssh]
+    restart: "no"

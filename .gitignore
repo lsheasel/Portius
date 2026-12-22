@@ -1,0 +1,8 @@
+/target
+**/.env
+*.stv
+*.stv.bak
+*.stv.tmp
+/dev-data/
+/dist/
+.claude/

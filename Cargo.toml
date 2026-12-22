@@ -1,0 +1,83 @@
+[workspace]
+resolver = "3"
+members = ["crates/core", "crates/ssh", "crates/app", "crates/setup"]
+
+[workspace.package]
+version = "0.2.0"
+edition = "2024"
+rust-version = "1.95"
+license = "MIT"
+repository = "https://github.com/lsheasel/portius"
+publish = false
+
+# Every version is reviewed before it is added (crates.io, official repo,
+# license, at least 14 days old). Exact pins, updates only on purpose.
+# Exception: security fixes from RustSec go in right away.
+[workspace.dependencies]
+argon2 = { version = "=0.6.0", default-features = false, features = ["alloc"] }
+chacha20poly1305 = { version = "=0.11.0" }
+zeroize = { version = "=1.9.2", features = ["derive"] }
+getrandom = { version = "=0.4.3" }
+# Checks downloaded updates: already comes with russh, same version
+sha2 = { version = "=0.11.3", default-features = false }
+serde = { version = "=1.0.228", features = ["derive"] }
+serde_json = { version = "=1.0.157" }
+thiserror = { version = "=2.0.21" }
+directories = { version = "=6.0.0" }
+# SSH: ring instead of aws-lc-rs, without CBC, SHA1 and compression, with ML-KEM (post-quantum)
+russh = { version = "=0.66.1", default-features = false, features = [
+    "ring",
+    "cipher-aes-ctr",
+    "cipher-aes-gcm",
+    "kex-ecdh",
+    "kex-dh",
+    "kex-mlkem",
+    "key-ecdsa",
+    "key-rsa",
+    "key-encryption",
+] }
+tokio = { version = "=1.54.1", default-features = false, features = ["rt", "net", "sync", "time", "macros", "io-util", "fs"] }
+# GUI: OpenGL (glow) instead of wgpu
+eframe = { version = "=0.38.0", default-features = false, features = ["glow", "accesskit", "clipboard"] }
+alacritty_terminal = { version = "=0.26.0", default-features = false }
+# For the local terminal and serial ports. Already comes with alacritty_terminal, same version
+polling = { version = "=3.12.0" }
+# Serial ports and permissions on Linux and macOS: already comes with polling, same version
+rustix = { version = "=1.1.6", features = ["fs", "termios"] }
+# Serial port, setup (registry, Start menu, processes): already comes with eframe and tokio, same version
+windows-sys = { version = "=0.61.2", default-features = false, features = [
+    "Win32_Foundation",
+    "Win32_Security",
+    "Win32_Storage_FileSystem",
+    "Win32_System_IO",
+    "Win32_System_Threading",
+    "Win32_System_Registry",
+    "Win32_Devices_Communication",
+    "Win32_UI_Shell",
+    "Win32_System_Com",
+    "Win32_System_Diagnostics_ToolHelp",
+] }
+portius-core = { path = "crates/core" }
+portius-ssh = { path = "crates/ssh" }
+
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+strip = true
+
+# Argon2 is unbearably slow in debug builds otherwise
+[profile.dev.package.argon2]
+opt-level = 3
+[profile.dev.package.blake2]
+opt-level = 3
+# Key generation (RSA, ECDSA) is very slow in debug builds otherwise
+[profile.dev.package.rsa]
+opt-level = 3
+[profile.dev.package.crypto-bigint]
+opt-level = 3
+[profile.dev.package.crypto-primes]
+opt-level = 3
+[profile.dev.package.bcrypt-pbkdf]
+opt-level = 3

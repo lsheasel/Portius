@@ -1,0 +1,19 @@
+[package]
+name = "portius-ssh"
+description = "SSH connections for Portius"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+portius-core.workspace = true
+russh.workspace = true
+tokio.workspace = true
+thiserror.workspace = true
+# System randomness for new keys (no extra package, just a feature)
+getrandom = { workspace = true, features = ["sys_rng"] }
+
+[dev-dependencies]
+tokio = { workspace = true, features = ["rt-multi-thread"] }

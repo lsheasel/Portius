@@ -1,0 +1,46 @@
+name: Checks
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+  # The release runs the same checks first
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    name: ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            packages: --workspace
+          # Setup, updater and uninstaller only exist for Windows
+          - os: ubuntu-latest
+            packages: --workspace --exclude portius-setup
+          - os: macos-latest
+            packages: --workspace --exclude portius-setup
+    steps:
+      # Actions are pinned to a fixed commit instead of a moving tag
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Fixed, so new lints do not stop a release. Raise it on purpose, also in release.yml
+      - name: Rust
+        run: rustup toolchain install 1.97.1 --profile minimal -c clippy -c rustfmt --no-self-update && rustup default 1.97.1
+
+      - name: Formatting
+        run: cargo fmt --all -- --check
+
+      - name: Clippy
+        run: cargo clippy --locked ${{ matrix.packages }} --all-targets -- -D warnings
+
+      - name: Tests
+        # The tests against the Docker servers only run with TEST_SSH_PASSWORD and are skipped here
+        run: cargo test --locked ${{ matrix.packages }}

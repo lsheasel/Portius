@@ -1,0 +1,46 @@
+[package]
+name = "portius"
+description = "Portius: local SSH client"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "portius"
+path = "src/main.rs"
+
+[dependencies]
+portius-core.workspace = true
+portius-ssh.workspace = true
+eframe.workspace = true
+alacritty_terminal.workspace = true
+polling.workspace = true
+tokio.workspace = true
+zeroize.workspace = true
+sha2.workspace = true
+# Drafts of open editors are stored as JSON in the vault
+serde.workspace = true
+serde_json.workspace = true
+
+[target.'cfg(target_os = "linux")'.dependencies]
+eframe = { workspace = true, features = ["wayland", "x11"] }
+
+[target.'cfg(unix)'.dependencies]
+rustix.workspace = true
+
+[target.'cfg(unix)'.dev-dependencies]
+rustix = { workspace = true, features = ["pty"] }
+
+[target.'cfg(windows)'.dependencies]
+# Message boxes and bringing the running window to the front
+windows-sys = { workspace = true, features = ["Win32_UI_WindowsAndMessaging", "Win32_Security_Cryptography"] }
+
+[target.'cfg(windows)'.dev-dependencies]
+# Tests only: a named pipe stands in for a COM port (no real device is opened)
+windows-sys = { workspace = true, features = ["Win32_System_Pipes"] }
+
+[features]
+# Development and tests only: autopilot for screenshots. Never in a release.
+dev-tools = []
